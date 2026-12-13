@@ -7,39 +7,53 @@ on:
     tags:
       - 'v*.*.*'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@main
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7.0.1
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
         with:
-          dotnet-version: '8.x'
+          dotnet-version: '10.0.x'
       - name: Generate coverage report
         run: |
           printenv
           cd ./uiowa.DelimitedDataHelper.Tests/
           dotnet test /p:CollectCoverage=true /p:CoverletOutput=TestResults/ /p:CoverletOutputFormat=lcov
       - name: Publish coverage report to coveralls.io
-        uses: coverallsapp/github-action@master
+        uses: coverallsapp/github-action@v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-lcov: ./uiowa.DelimitedDataHelper.Tests/TestResults/coverage.info
-      - name: Build and deploy NuGet package
+          file: ./uiowa.DelimitedDataHelper.Tests/TestResults/coverage.info
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build NuGet package
+        run: dotnet pack ./uiowa.DelimitedDataHelper/uiowa.DelimitedDataHelper.csproj -c Release -o ./artifacts /p:GeneratePackageOnBuild=false /p:Version="${GITHUB_REF_NAME#v}"
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish NuGet package
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: |
-          echo $GITHUB_REF
-          RELEASE_VERSION=${GITHUB_REF:10}
-          echo $RELEASE_VERSION
-          if [[ $RELEASE_VERSION == v* ]]; then
-            echo "Publishing NuGet package version:" $RELEASE_VERSION
-            cd ./uiowa.DelimitedDataHelper/
-            dotnet publish -c=Release /p:Version="${RELEASE_VERSION:1}"
-            ls ./bin/Release
-            dotnet nuget push ./bin/Release/*.nupkg -k $NUGET_API_KEY -s https://api.nuget.org/v3/index.json
-          else
-            echo "No valid version tag was found. Done for today."
-          fi
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push ./artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

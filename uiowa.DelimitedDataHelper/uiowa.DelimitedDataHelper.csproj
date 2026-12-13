@@ -1,10 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <PackageId>uiowa.DelimitedDataHelper</PackageId>
     <Title>Delimited Data Helper</Title>
-    <Version>1.0.2</Version>
+    <Version>10.0.0</Version>
     <Authors>Changhui Xu</Authors>
     <Company>The University Of Iowa</Company>
     <Description>Reader and Writer for Delimited Data File (csv, tab/pipe delimited files)</Description>

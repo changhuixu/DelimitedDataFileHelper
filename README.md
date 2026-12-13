@@ -8,6 +8,14 @@ Reader and Writer for Delimited Data File (csv, tab/pipe delimited files)
 
 This is a demo library for my learning and practice purposes.
 
+The library targets .NET 10 and uses C# 14. Building and testing requires the .NET 10 SDK:
+
+```shell
+dotnet test uiowa.DelimitedDataHelper.slnx
+```
+
+Packages targeting .NET 10 cannot be consumed by applications targeting earlier versions of .NET.
+
 ---
 
 1. Why need to have this little library?
